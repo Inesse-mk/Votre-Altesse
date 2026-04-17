@@ -1,0 +1,60 @@
+version: "3.9"
+
+services:
+
+  # ── Backend Django ──
+  backend:
+    build:
+      context: ./server
+      dockerfile: ../Dockerfile.django
+    container_name: votre_altesse_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./server:/app
+      - ./server/media:/app/media
+    environment:
+      - DEBUG=1
+      - DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,backend
+    depends_on:
+      - db
+    networks:
+      - votre_altesse_network
+
+  # ── Frontend React ──
+  frontend:
+    build:
+      context: ./client
+      dockerfile: ../Dockerfile.react
+    container_name: votre_altesse_frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
+    depends_on:
+      - backend
+    networks:
+      - votre_altesse_network
+
+  # ── Base de données PostgreSQL ──
+  db:
+    image: postgres:15-alpine
+    container_name: votre_altesse_db
+    environment:
+      POSTGRES_DB: votre_altesse
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - votre_altesse_network
+
+volumes:
+  postgres_data:
+
+networks:
+  votre_altesse_network:
+    driver: bridge
